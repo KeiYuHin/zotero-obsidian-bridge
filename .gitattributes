@@ -1,9 +1,7 @@
-* text=auto
-
-*.js text eol=lf
-*.json text eol=lf
-*.md text eol=lf
-Makefile text eol=lf
+# Line endings: LF in the repo and in the working tree on every OS (see claude-config tools/git-eol.ps1).
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
 
 *.xpi binary
 *.zip binary
