@@ -70,13 +70,19 @@ Zotero 端填的库名和 Obsidian 的库名不一致。看 Obsidian 左下角�
 
 ### Obsidian 提示导入失败
 
-最常见的原因：
+先确认 [安装指南](install.md) 第 1–7 步的“检查”都通过了，尤其是第 5 步的手动导入。配置没做完就在 Zotero 里右键创建，最常见的结果就是这个提示。
 
-- **Zotero 没在运行。** 导入时要从 Zotero 读数据，Zotero 必须开着。
-- **Better BibTeX 没装或没启用。**
-- **模板文件路径不对。** Import Format 的 Template File 指向的文件被移动或改名了。
+按“导入失败：”后面的文字找原因：
 
-可以先用下一节的方法单独测试 Zotero Integration。
+| 提示里的文字 | 原因 | 怎么办 |
+| --- | --- | --- |
+| `No templates found for export Paper Note` | Import Format 没选 Template File | 完成 [第 4 步](install.md#4-obsidian放入笔记模板) 和 [第 5 步](install.md#5-obsidian新建导入格式-paper-note) |
+| `Error parsing template ...` | 模板内容不完整或复制错了 | 从 GitHub 的 Raw 页面重新复制模板 |
+| `... is not iterable`，或同时出现 `Error retrieving item data` / `Cannot connect to Zotero` | Obsidian 连不上 Zotero | Zotero 没开、Better BibTeX 没启用，或 Zotero Integration 的 **Database** 不是 `Zotero` |
+
+**要不要给 Zotero 开网络端口或权限？不需要。** Zotero Integration 通过本机地址 `127.0.0.1:23119` 向 Zotero 取数据，这个端口在 Zotero 运行时默认就开着，只对本机开放，Windows 防火墙不拦截本机通信。Zotero 设置 → 高级 里的“允许此计算机上的其他应用程序与 Zotero 通信”也不用勾选。
+
+想确认 Obsidian 能不能连上 Zotero：Zotero 开着时，用浏览器打开 <http://127.0.0.1:23119/better-bibtex/cayw?probe=true>。显示 `ready` 就说明连接正常，问题在模板或导入格式；打不开说明 Zotero 没在运行或 Better BibTeX 没装好。
 
 ### Zotero Integration 手动导入失败
 

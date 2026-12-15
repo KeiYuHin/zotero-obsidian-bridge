@@ -119,11 +119,17 @@ You can keep or delete the test note.
 
 ## 6. Obsidian: install Citekey Import Bridge
 
-This is the Obsidian half of this project. Until it is available in the community plugin browser, install it by hand into the plugins folder.
+This is the Obsidian half of this project. It is listed in Obsidian's community plugin browser, so you install it the same way as Zotero Integration in step 3.
+
+1. Open Obsidian **Settings → Community plugins** and click **Browse** next to Community plugins.
+2. Search for `Citekey Import Bridge` by Yuxuan Qi.
+3. Click **Install**, then **Enable**.
+
+<details>
+<summary>If you cannot reach the community plugin browser: install by hand</summary>
 
 1. Open this project's [Releases page](https://github.com/KeiYuHin/zotero-obsidian-bridge/releases/latest), download `citekey-import-bridge-<version>.zip`, and extract it. You should get `main.js` and `manifest.json`.
-2. Open Obsidian **Settings → Community plugins** and click the **folder icon** next to **Installed plugins**. This opens your vault's `.obsidian/plugins` folder.
-   > `.obsidian` is a hidden folder, so use this button rather than looking for it yourself.
+2. Open Obsidian **Settings → Community plugins** and click the **folder icon** next to **Installed plugins**. This opens your vault's `.obsidian/plugins` folder. `.obsidian` is a hidden folder, so use this button rather than looking for it yourself.
 3. In `plugins`, create a folder `citekey-import-bridge` and put `main.js` and `manifest.json` in it:
 
    ```text
@@ -136,6 +142,10 @@ This is the Obsidian half of this project. Until it is available in the communit
    ```
 
 4. Back in Obsidian, click the **refresh icon** next to **Installed plugins**, find **Citekey Import Bridge** in the list, and turn it on.
+
+A plugin installed by hand does not update itself. To get updates, delete that folder and install from the community plugin browser instead.
+
+</details>
 
 ![Enabling Citekey Import Bridge in Obsidian's installed plugins list](../images/obsidian-bridge-enabled.png)
 
@@ -167,6 +177,8 @@ This is the Zotero half of this project. It adds the context menu items.
 ---
 
 ## 8. Try it
+
+Only try this after every "Check" in steps 1–7 has passed. If setup isn't finished, Obsidian usually reports "Import failed".
 
 1. Keep both Zotero and Obsidian open.
 2. In Zotero, select **one** paper, right-click → **Create and Link Obsidian Note**.
