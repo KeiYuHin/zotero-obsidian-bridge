@@ -29,7 +29,7 @@ Obsidian 桌面端插件，源码 [plugins/obsidian/main.js](../../../plugins/ob
 
 1. 建笔记文件夹（已有导入格式时取它 Output Path 的目录）。
 2. 导入格式的模板检查不通过时：已有非空的 `Templates/Paper Note Template.md`（或导入格式指向的文件）就沿用，否则写入内置模板。只有空文件会被覆盖。
-3. 没有这个导入格式就在 `settings.exportFormats` 开头加一个（和 Zotero Integration 设置页的 Add Import Format 一样，再调用 `addExportCommand` 注册命令），然后 `saveSettings()`。
+3. 没有这个导入格式就在 `settings.exportFormats` 开头加一个（和 Zotero Integration 设置页的 Add Import Format 一样，再调用 `addExportCommand` 注册命令），然后 `saveSettings()`。新格式的 `cslStyle` 设为 Zotero 自带的 `ieee`：不设时 Zotero Integration 用 Zotero 的“快速复制”样式，那个样式被删掉后每次导入都会弹 `CSL style ... not found`（笔记照常生成）。
 
 内置模板是 `main.js` 里 `PAPER_NOTE_TEMPLATE` 字符串，由 `scripts/release.mjs` 从 [paper-note-template.md](../template/paper-note-template.md) 生成。改模板只改那个文件，再运行 `make version`（或打包）同步。写入时把 `Goto Obsidian` 链接里的 `ObsidianVault` 和 `ZoteroLib` 换成当前库名和文件夹。
 

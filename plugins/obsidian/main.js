@@ -641,6 +641,9 @@ module.exports = class CitekeyImportBridge extends Plugin {
         outputPathTemplate: `${folder}/{{citekey}}.md`,
         imageOutputPathTemplate: `${folder}/{{citekey}}.assets/`,
         imageBaseNameTemplate: "image",
+        // Without a style, Zotero Integration uses Zotero's Quick Copy style and
+        // shows an error when that style is gone. IEEE ships with Zotero.
+        cslStyle: "ieee",
         templatePath
       };
       // Same as adding it in Zotero Integration's settings tab.
