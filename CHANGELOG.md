@@ -8,6 +8,8 @@ All notable changes to Zotero Obsidian Bridge are documented in this file.
 
 - Obsidian: before importing, check that Zotero can be reached and that the Import Format has an existing template file. A closed Zotero or an unfinished setup now gets a plain message instead of Zotero Integration's "Import failed: c is not iterable" or "No templates found".
 
+- Obsidian, for scripts and agents: `obsidian://zotero-note` accepts `open=false` (import without opening a tab) and `request=<id>` (write the outcome to `results/<id>.json` in the plugin folder, with a status code). See the developer docs.
+
 ### Documentation
 
 - Citekey Import Bridge is now in Obsidian's community plugin browser; the install guide and README install it from there.

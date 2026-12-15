@@ -6,6 +6,9 @@ const DEFAULT_FORMAT = "Paper Note";
 const DEFAULT_NOTE_FOLDER = "ZoteroLib";
 const FILE_LOOKUP_RETRIES = 20;
 const FILE_LOOKUP_INTERVAL_MS = 100;
+const RESULT_DIR = "results";
+const RESULT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const REQUEST_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const ZOTERO_PORTS = { Zotero: "23119", "Juris-M": "24119" };
 const TEMPLATE_FIELDS = [
   "templatePath",
@@ -95,41 +98,88 @@ module.exports = class CitekeyImportBridge extends Plugin {
     this.registerObsidianProtocolHandler("zotero-note", (params) =>
       this.handleImport(params)
     );
+    this.app.workspace.onLayoutReady(() => this.pruneResults());
   }
 
+  /**
+   * Agents add `request=<id>` to learn the outcome: the plugin writes
+   * results/<id>.json in its folder, first with status "running", then
+   * with the final status. `open=false` imports without opening a tab.
+   */
   async handleImport(params) {
+    const requestId = REQUEST_ID.test(String(params.request || ""))
+      ? String(params.request)
+      : "";
     const citekey = String(params.citekey || "").trim().replace(/^@/, "");
+    const base = { request: requestId, citekey, started: Date.now() };
+    if (requestId) {
+      await this.writeResult(requestId, { ...base, status: "running" });
+    }
+    let result;
+    try {
+      result = await this.runRequest(params, citekey);
+    } catch (error) {
+      console.error("Citekey Import Bridge: unexpected error", error);
+      const message = error instanceof Error ? error.message : String(error);
+      result = { status: "error", code: "unexpected", message };
+    }
+    if (result.notice) {
+      new Notice(result.notice, result.status === "ok" ? 4000 : 15000);
+    }
+    if (requestId) {
+      const { notice, ...rest } = result;
+      await this.writeResult(requestId, {
+        ...base,
+        ...rest,
+        message: rest.message || notice || "",
+        finished: Date.now()
+      });
+    }
+  }
+
+  async runRequest(params, citekey) {
+    const fail = (code, notice, extra = {}) => ({
+      status: "error",
+      code,
+      notice,
+      ...extra
+    });
     if (!citekey) {
-      new Notice(t("missingCitekey"), 8000);
-      return;
+      return fail("missing-citekey", t("missingCitekey"));
     }
 
     const formatName = String(params.format || DEFAULT_FORMAT).trim();
     const parsedLibrary = Number(params.library || 1);
     const library = Number.isFinite(parsedLibrary) ? parsedLibrary : 1;
+    const openNote = !["false", "0", "no"].includes(
+      String(params.open || "").toLowerCase()
+    );
 
     const integration = this.getZoteroIntegration();
     if (!integration) {
-      new Notice(t("noIntegration"), 10000);
-      return;
+      return fail("no-integration", t("noIntegration"));
     }
     if (typeof integration.runImport !== "function") {
-      new Notice(t("noRunImport"), 10000);
-      return;
+      return fail("no-run-import", t("noRunImport"));
     }
 
-    const format = this.findFormat(integration, formatName);
-    if (format === null) {
-      return;
+    const lookup = this.findFormat(integration, formatName);
+    if (lookup.error) {
+      return fail("no-format", lookup.error, { format: formatName });
     }
-    if (format && !this.checkTemplates(format)) {
-      return;
+    const format = lookup.format;
+    if (format) {
+      const templateError = this.checkTemplates(format);
+      if (templateError) {
+        return fail(templateError.code, templateError.notice, {
+          format: formatName
+        });
+      }
     }
 
     const probeUrl = this.probeUrl(integration.settings);
     if (!(await this.zoteroReady(probeUrl))) {
-      new Notice(t("noZotero", { url: probeUrl }), 15000);
-      return;
+      return fail("no-zotero", t("noZotero", { url: probeUrl }));
     }
 
     try {
@@ -137,8 +187,7 @@ module.exports = class CitekeyImportBridge extends Plugin {
     } catch (error) {
       console.error("Citekey Import Bridge: import failed", error);
       const message = error instanceof Error ? error.message : String(error);
-      new Notice(t("importFailed", { message }), 10000);
-      return;
+      return fail("import-failed", t("importFailed", { message }), { message });
     }
 
     const requestedPath = toMarkdownPath(params.file);
@@ -148,21 +197,74 @@ module.exports = class CitekeyImportBridge extends Plugin {
       requestedPath ||
       toMarkdownPath(`${DEFAULT_NOTE_FOLDER}/${citekey}`);
 
-    const opened = await this.openNote(filePath);
-    if (!opened) {
-      new Notice(t("notOpened", { path: filePath }), 10000);
-      return;
+    const file = await this.waitForNote(filePath);
+    if (!file) {
+      return fail("note-not-found", t("notOpened", { path: filePath }), {
+        path: filePath
+      });
+    }
+    if (openNote) {
+      await this.openNote(file);
     }
 
     if (requestedPath && outputPath && requestedPath !== outputPath) {
-      new Notice(
-        t("pathMismatch", { zotero: requestedPath, obsidian: outputPath }),
-        15000
-      );
-      return;
+      return {
+        status: "ok",
+        code: "path-mismatch",
+        path: file.path,
+        notice: t("pathMismatch", {
+          zotero: requestedPath,
+          obsidian: outputPath
+        })
+      };
     }
+    return {
+      status: "ok",
+      code: "ok",
+      path: file.path,
+      notice: openNote ? t("done", { citekey }) : ""
+    };
+  }
 
-    new Notice(t("done", { citekey }));
+  resultDir() {
+    return normalizePath(`${this.manifest.dir}/${RESULT_DIR}`);
+  }
+
+  async writeResult(requestId, data) {
+    try {
+      const adapter = this.app.vault.adapter;
+      const dir = this.resultDir();
+      if (!(await adapter.exists(dir))) {
+        await adapter.mkdir(dir);
+      }
+      await adapter.write(
+        `${dir}/${requestId}.json`,
+        JSON.stringify(data, null, 2)
+      );
+    } catch (error) {
+      console.error("Citekey Import Bridge: could not write result", error);
+    }
+  }
+
+  /** Result files are for the caller to read once; drop stale ones. */
+  async pruneResults() {
+    try {
+      const adapter = this.app.vault.adapter;
+      const dir = this.resultDir();
+      if (!(await adapter.exists(dir))) {
+        return;
+      }
+      const { files } = await adapter.list(dir);
+      const now = Date.now();
+      for (const path of files) {
+        const stat = await adapter.stat(path);
+        if (stat && now - stat.mtime > RESULT_MAX_AGE_MS) {
+          await adapter.remove(path);
+        }
+      }
+    } catch (error) {
+      console.error("Citekey Import Bridge: could not prune results", error);
+    }
   }
 
   getZoteroIntegration() {
@@ -175,26 +277,24 @@ module.exports = class CitekeyImportBridge extends Plugin {
   }
 
   /**
-   * Returns the format object, undefined when the settings shape is unknown
-   * (let runImport decide), or null after showing a "not found" notice.
+   * Returns { format }, with format undefined when the settings shape is
+   * unknown (let runImport decide), or { error } when it is not found.
    */
   findFormat(integration, name) {
     const formats = integration.settings?.exportFormats;
     if (!Array.isArray(formats)) {
-      return undefined;
+      return { format: undefined };
     }
     const format = formats.find((entry) => entry?.name === name);
     if (format) {
-      return format;
+      return { format };
     }
     const names = formats.map((entry) => `"${entry?.name}"`).join(", ");
-    new Notice(
-      names
+    return {
+      error: names
         ? t("noFormat", { format: name, names })
-        : t("noFormatAtAll", { format: name }),
-      15000
-    );
-    return null;
+        : t("noFormatAtAll", { format: name })
+    };
   }
 
   /**
@@ -206,8 +306,10 @@ module.exports = class CitekeyImportBridge extends Plugin {
       String(format[field] || "").trim()
     ).filter(Boolean);
     if (!paths.length) {
-      new Notice(t("noTemplate", { format: format.name }), 15000);
-      return false;
+      return {
+        code: "no-template",
+        notice: t("noTemplate", { format: format.name })
+      };
     }
     for (const path of paths) {
       const normalized = normalizePath(path);
@@ -215,11 +317,13 @@ module.exports = class CitekeyImportBridge extends Plugin {
         this.app.vault.getAbstractFileByPath(normalized) ||
         this.app.vault.getAbstractFileByPath(toMarkdownPath(normalized));
       if (!(found instanceof TFile)) {
-        new Notice(t("templateMissing", { format: format.name, path }), 15000);
-        return false;
+        return {
+          code: "template-missing",
+          notice: t("templateMissing", { format: format.name, path })
+        };
       }
     }
-    return true;
+    return null;
   }
 
   /** Same port choice as Zotero Integration. */
@@ -256,20 +360,11 @@ module.exports = class CitekeyImportBridge extends Plugin {
     return toMarkdownPath(resolved);
   }
 
-  async openNote(filePath) {
+  async waitForNote(filePath) {
     for (let attempt = 0; attempt <= FILE_LOOKUP_RETRIES; attempt += 1) {
       const file = this.app.vault.getAbstractFileByPath(filePath);
       if (file instanceof TFile) {
-        // Zotero Integration may already have opened it ("Open note after import").
-        const existing = this.app.workspace
-          .getLeavesOfType("markdown")
-          .find((leaf) => leaf.view?.file?.path === file.path);
-        if (existing) {
-          this.app.workspace.setActiveLeaf(existing, { focus: true });
-        } else {
-          await this.app.workspace.getLeaf("tab").openFile(file);
-        }
-        return true;
+        return file;
       }
       if (attempt < FILE_LOOKUP_RETRIES) {
         await new Promise((resolve) =>
@@ -277,6 +372,18 @@ module.exports = class CitekeyImportBridge extends Plugin {
         );
       }
     }
-    return false;
+    return null;
+  }
+
+  async openNote(file) {
+    // Zotero Integration may already have opened it ("Open note after import").
+    const existing = this.app.workspace
+      .getLeavesOfType("markdown")
+      .find((leaf) => leaf.view?.file?.path === file.path);
+    if (existing) {
+      this.app.workspace.setActiveLeaf(existing, { focus: true });
+    } else {
+      await this.app.workspace.getLeaf("tab").openFile(file);
+    }
   }
 };

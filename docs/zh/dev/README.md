@@ -47,6 +47,8 @@ Zotero                                   Obsidian
 | `format` | 否 | `Paper Note` | Zotero Integration 的 Import Format 名 |
 | `file` | 否 | `ZoteroLib/<citekey>` | Zotero 端预期的笔记路径，用于打开笔记和检查路径是否一致 |
 | `library` | 否 | `1` | Zotero library ID，`1` 为“我的文库” |
+| `open` | 否 | `true` | `false` 时只导入，不打开标签页，成功时也不弹提示。给脚本和 agent 批量创建用 |
+| `request` | 否 | | 请求 ID（字母、数字、`-`、`_`，最多 64 位）。给出时把结果写进结果文件，见下文 |
 
 例子：
 
@@ -55,6 +57,56 @@ obsidian://zotero-note?vault=ObsidianVault&citekey=smithExample2026&file=ZoteroL
 ```
 
 只传 `citekey` 的旧链接仍然可用。
+
+#### 给脚本和 agent 用：结果文件
+
+`obsidian://` 链接是单向的，调用方看不到 Obsidian 里的提示。带上 `request=<id>` 后，插件把结果写到
+
+```text
+<vault>/.obsidian/plugins/citekey-import-bridge/results/<id>.json
+```
+
+收到请求时先写 `"status": "running"`，结束时覆盖成最终结果：
+
+```json
+{
+  "request": "agent-20261215-01",
+  "citekey": "smithExample2026",
+  "started": 1765800000000,
+  "status": "ok",
+  "code": "ok",
+  "path": "ZoteroLib/smithExample2026.md",
+  "message": "",
+  "finished": 1765800002500
+}
+```
+
+| `status` | `code` | 含义 |
+| --- | --- | --- |
+| `ok` | `ok` | 已导入，`path` 是笔记路径 |
+| `ok` | `path-mismatch` | 已导入，但 `file` 参数和 Output Path 不一致 |
+| `error` | `missing-citekey` | 链接里没有 citekey |
+| `error` | `no-integration` / `no-run-import` | Zotero Integration 没装、没启用或版本不支持 |
+| `error` | `no-format` | 没有这个 Import Format |
+| `error` | `no-template` / `template-missing` | Import Format 没选模板，或模板文件不存在 |
+| `error` | `no-zotero` | 连不上 Zotero / Better BibTeX |
+| `error` | `import-failed` | `runImport` 抛错，原文在 `message` |
+| `error` | `note-not-found` | 导入完成，但在预期路径找不到笔记 |
+| `error` | `unexpected` | 插件内部错误 |
+
+调用方建议：
+
+1. 生成唯一的 `request`，打开链接，轮询结果文件。
+2. 几秒内文件都没出现：Obsidian 没开、库名不对，或 Citekey Import Bridge 没启用（也可能是不支持结果文件的旧版本）。
+3. 读到最终结果后删除这个文件。插件启动时会清理超过 24 小时的结果文件。
+
+例子：
+
+```text
+obsidian://zotero-note?vault=ObsidianVault&citekey=smithExample2026&file=ZoteroLib%2FsmithExample2026&open=false&request=agent-20261215-01
+```
+
+注意：系统打开 `obsidian://` 链接时，Obsidian 仍会被切到前台，`open=false` 只是不新开标签页。
 
 Obsidian 端打开笔记时，优先用 Import Format 的 `outputPathTemplate` 解析出实际路径（仅当模板里只有 `{{citekey}}` 变量时）；解析不了才用 `file` 参数。两者不一致时会提示用户。
 
