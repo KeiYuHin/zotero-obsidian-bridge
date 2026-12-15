@@ -2,7 +2,7 @@
 
 All notable changes to Zotero Obsidian Bridge are documented in this file.
 
-## Unreleased
+## 0.4.0 - 2026-12-15
 
 ### New features
 

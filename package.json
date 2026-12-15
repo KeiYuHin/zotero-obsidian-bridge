@@ -1,6 +1,6 @@
 {
   "name": "zotero-obsidian-bridge",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Paired Zotero and Obsidian plugins for citekey-based literature-note handoff.",
   "repository": {
