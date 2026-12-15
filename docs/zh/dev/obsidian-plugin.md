@@ -21,6 +21,20 @@ Obsidian 桌面端插件，源码 [plugins/obsidian/main.js](../../../plugins/ob
 
 提示语言跟随 Obsidian 界面语言（`localStorage.language` 以 `zh` 开头时显示中文）。
 
+## 一键配置
+
+入口：插件设置页的 **一键配置** 按钮、命令 `Set up Zotero Integration for Zotero right-click import`、导入失败（`no-format` / `no-template` / `template-missing` / `template-empty`）时提示里的 **一键修复并重新导入** 按钮。
+
+导入格式名和文件夹用 Zotero 最近一次请求里的 `format` 和 `file`（存在插件的 `data.json`），没有请求过时用默认的 `Paper Note` 和 `ZoteroLib`。步骤：
+
+1. 建笔记文件夹（已有导入格式时取它 Output Path 的目录）。
+2. 导入格式的模板检查不通过时：已有非空的 `Templates/Paper Note Template.md`（或导入格式指向的文件）就沿用，否则写入内置模板。只有空文件会被覆盖。
+3. 没有这个导入格式就在 `settings.exportFormats` 开头加一个（和 Zotero Integration 设置页的 Add Import Format 一样，再调用 `addExportCommand` 注册命令），然后 `saveSettings()`。
+
+内置模板是 `main.js` 里 `PAPER_NOTE_TEMPLATE` 字符串，由 `scripts/release.mjs` 从 [paper-note-template.md](../template/paper-note-template.md) 生成。改模板只改那个文件，再运行 `make version`（或打包）同步。写入时把 `Goto Obsidian` 链接里的 `ObsidianVault` 和 `ZoteroLib` 换成当前库名和文件夹。
+
+插件第一次启用时，如果 Zotero Integration 没装、或者还没有任何导入格式、或者导入格式的模板有问题，会弹一次带按钮的提示。之后不再弹（`data.json` 里的 `welcomed`）。
+
 ## 对 Zotero Integration 的依赖
 
 `runImport()` 不是 Zotero Integration 文档化的公开 API。在 3.2.1 中它的实现是：
@@ -32,6 +46,8 @@ async runImport(name, citekey, library = 1) {
   // ...导入
 }
 ```
+
+一键配置还直接写 `settings.exportFormats` 并调用 `saveSettings()`、`addExportCommand()`，同样是内部接口。
 
 这样做的好处是可以直接复用用户在 Zotero Integration 中调好的模板，并跳过它的文献搜索弹窗。代价是 Zotero Integration 改动内部接口后，这里可能需要小幅调整。
 

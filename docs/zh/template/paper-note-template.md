@@ -1,11 +1,11 @@
 ---
 title: "{{title}}"
-year: {{date | format("YYYY")}}
+year: "{{date | format('YYYY')}}"
 publication: "{{publicationTitle}}"
-citekey: {{citekey}}
-key: {{key}}
+citekey: "{{citekey}}"
+key: "{{key}}"
 DOI: "{{DOI}}"
-paperNoteTemplateVersion: "0.1.1"
+paperNoteTemplateVersion: "0.1.2"
 zoteroImportDate: "{{importDate | format('YYYY-MM-DD HH:mm')}}"
 ---
 # {{title}} ({{date | format ("YYYY")}})

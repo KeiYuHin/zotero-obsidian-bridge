@@ -1,6 +1,6 @@
 # Template guide
 
-[paper-note-template.md](../../zh/template/paper-note-template.md) is the literature note template that goes with this project. It is rendered by the Obsidian plugin Zotero Integration. To add it to your vault and attach it to an import format, see [Install guide steps 4 and 5](../install.md#4-obsidian-add-the-note-template). The template itself is language-neutral, so the same file serves both the English and Chinese docs.
+[paper-note-template.md](../../zh/template/paper-note-template.md) is the literature note template that goes with this project. It is rendered by the Obsidian plugin Zotero Integration. Obsidian Settings → Citekey Import Bridge → **Set up for me** adds it to your vault and attaches it to an import format; see [Install guide step 4](../install.md#4-obsidian-one-click-setup). The template itself is language-neutral, so the same file serves both the English and Chinese docs.
 
 The template uses Nunjucks, the syntax Zotero Integration uses: `{{ ... }}` inserts an item field, and `{% ... %}` is a control statement. For the full list of fields, see [Zotero Integration's templating docs](https://github.com/mgmeyers/obsidian-zotero-integration/blob/main/docs/Templating.md).
 
@@ -57,7 +57,8 @@ In the generated note, this area is wrapped in two comment lines:
 
 ## Changing the template
 
-You can freely add or remove fields and headings; the plugins don't depend on them. Just keep two things:
+You can freely add or remove fields and headings; the plugins don't depend on them. Just keep three things:
 
+- Put double quotes around property values that contain `{{ }}`, for example `citekey: "{{citekey}}"`. Without quotes, Obsidian reads `{{citekey}}` as an object and shows it in red as `{"{ citekey }":null}` in the Properties panel; editing it there once breaks the template. Inside the quotes, use single quotes, for example `year: "{{date | format('YYYY')}}"`.
 - Keep the `persist` block, or re-imports will overwrite your notes.
 - Keep the Import Format's Output Path in the form `folder/{{citekey}}.md`. The plugins use it to find and open the note.
