@@ -339,7 +339,13 @@ module.exports = class CitekeyImportBridge extends Plugin {
    */
   async zoteroReady(url) {
     try {
-      const response = await requestUrl({ url, throw: false });
+      // Obsidian's default user agent starts with "Mozilla/", and Zotero
+      // drops browser-like requests, so send our own (as Zotero Integration does).
+      const response = await requestUrl({
+        url,
+        headers: { "User-Agent": "citekey-import-bridge" },
+        throw: false
+      });
       return response.status === 200 && response.text.trim() === "ready";
     } catch (error) {
       console.error("Citekey Import Bridge: Zotero probe failed", error);
