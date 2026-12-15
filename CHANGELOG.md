@@ -2,6 +2,33 @@
 
 All notable changes to Zotero Obsidian Bridge are documented in this file.
 
+## Unreleased
+
+### New features
+
+- Obsidian: one-click setup. Settings → Citekey Import Bridge (or the command "Set up Zotero Integration for Zotero right-click import") creates the note folder, writes the note template and adds the `Paper Note` import format to Zotero Integration. It keeps whatever already works; only an empty template file is replaced. The written template's `Goto Obsidian` link points at the current vault.
+- Obsidian: the settings tab shows a checklist (Zotero Integration, import format, template, connection to Zotero) and the vault name to enter in Zotero, with a Copy button.
+- Obsidian: when an import stops because the import format or template is missing or empty, the message has a "Fix it and import again" button. When Zotero Integration is missing, it has a button to open its page in the plugin browser.
+- Obsidian: right after the plugin is first enabled, it offers setup once if nothing is set up yet.
+
+### Improvements
+
+- Template: put quotes around `year`, `citekey` and `key` in the front matter, so Obsidian's Properties panel no longer reads `{{citekey}}` as an object (shown in red as `{"{ citekey }":null}`) and cannot rewrite the template when edited. `paperNoteTemplateVersion` is now `0.1.2`.
+- Obsidian: an empty template file is reported as such, instead of Zotero Integration's "No templates found".
+
+- Obsidian: before importing, check that Zotero can be reached and that the Import Format has an existing template file. A closed Zotero or an unfinished setup now gets a plain message instead of Zotero Integration's "Import failed: c is not iterable" or "No templates found".
+
+- Obsidian, for scripts and agents: `obsidian://zotero-note` accepts `open=false` (import without opening a tab) and `request=<id>` (write the outcome to `results/<id>.json` in the plugin folder, with a status code). See the developer docs.
+
+- Zotero, for scripts and agents: an opt-in HTTP endpoint `POST 127.0.0.1:23119/citekey-bridge/note` does what the context menu does (create, or only link), including the `Obsidian Link` line in Extra. Off by default; turn it on under Settings → Citekey Bridge. Requests from web pages are refused. See the developer docs.
+
+### Documentation
+
+- Citekey Import Bridge is now in Obsidian's community plugin browser; the install guide and README install it from there.
+- Troubleshooting explains each "Import failed" message and that Zotero needs no extra port or permission.
+- The install guide is down to 6 steps: both Obsidian plugins are installed from the plugin browser together, and one-click setup replaces copying the template and creating the import format by hand (still described, folded away).
+- Troubleshooting: Zotero Integration's "Import failed for …, check developer console for details", and why a plugin folder made by hand on macOS doesn't show up.
+
 ## 0.3.0 - 2026-11-20
 
 ### New features

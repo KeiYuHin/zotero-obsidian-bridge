@@ -17,6 +17,7 @@ if (args.clean) {
 }
 
 assertVersion(version);
+syncTemplate();
 syncVersions(version, {
   zoteroUpdateUrl:
     args["zotero-update-url"] ||
@@ -54,6 +55,22 @@ function parseArgs(values) {
 function assertVersion(value) {
   if (!/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(value)) {
     throw new Error(`VERSION must look like SemVer, received: ${value}`);
+  }
+}
+
+/** One-click setup writes the template bundled in main.js; keep it equal to the docs copy. */
+function syncTemplate() {
+  const template = readFileSync(path("docs/zh/template/paper-note-template.md"), "utf8").replace(/\r\n/g, "\n");
+  const mainPath = path("plugins/obsidian/main.js");
+  const source = readFileSync(mainPath, "utf8");
+  const block = /(\/\/ BEGIN PAPER_NOTE_TEMPLATE\n)[\s\S]*?(\n\/\/ END PAPER_NOTE_TEMPLATE)/;
+  if (!block.test(source)) {
+    throw new Error("plugins/obsidian/main.js has no PAPER_NOTE_TEMPLATE block");
+  }
+  const next = source.replace(block, (match, begin, end) => `${begin}const PAPER_NOTE_TEMPLATE = ${JSON.stringify(template)};${end}`);
+  if (next !== source) {
+    writeFileSync(mainPath, next);
+    console.log("Synced the bundled paper note template into plugins/obsidian/main.js");
   }
 }
 

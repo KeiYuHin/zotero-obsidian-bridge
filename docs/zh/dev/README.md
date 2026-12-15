@@ -47,6 +47,8 @@ Zotero                                   Obsidian
 | `format` | 否 | `Paper Note` | Zotero Integration 的 Import Format 名 |
 | `file` | 否 | `ZoteroLib/<citekey>` | Zotero 端预期的笔记路径，用于打开笔记和检查路径是否一致 |
 | `library` | 否 | `1` | Zotero library ID，`1` 为“我的文库” |
+| `open` | 否 | `true` | `false` 时只导入，不打开标签页，成功时也不弹提示。给脚本和 agent 批量创建用 |
+| `request` | 否 | | 请求 ID（字母、数字、`-`、`_`，最多 64 位）。给出时把结果写进结果文件，见下文 |
 
 例子：
 
@@ -55,6 +57,56 @@ obsidian://zotero-note?vault=ObsidianVault&citekey=smithExample2026&file=ZoteroL
 ```
 
 只传 `citekey` 的旧链接仍然可用。
+
+#### 给脚本和 agent 用：结果文件
+
+`obsidian://` 链接是单向的，调用方看不到 Obsidian 里的提示。带上 `request=<id>` 后，插件把结果写到
+
+```text
+<vault>/.obsidian/plugins/citekey-import-bridge/results/<id>.json
+```
+
+收到请求时先写 `"status": "running"`，结束时覆盖成最终结果：
+
+```json
+{
+  "request": "agent-20261215-01",
+  "citekey": "smithExample2026",
+  "started": 1765800000000,
+  "status": "ok",
+  "code": "ok",
+  "path": "ZoteroLib/smithExample2026.md",
+  "message": "",
+  "finished": 1765800002500
+}
+```
+
+| `status` | `code` | 含义 |
+| --- | --- | --- |
+| `ok` | `ok` | 已导入，`path` 是笔记路径 |
+| `ok` | `path-mismatch` | 已导入，但 `file` 参数和 Output Path 不一致 |
+| `error` | `missing-citekey` | 链接里没有 citekey |
+| `error` | `no-integration` / `no-run-import` | Zotero Integration 没装、没启用或版本不支持 |
+| `error` | `no-format` | 没有这个 Import Format |
+| `error` | `no-template` / `template-missing` | Import Format 没选模板，或模板文件不存在 |
+| `error` | `no-zotero` | 连不上 Zotero / Better BibTeX |
+| `error` | `import-failed` | `runImport` 抛错，原文在 `message` |
+| `error` | `note-not-found` | 导入完成，但在预期路径找不到笔记 |
+| `error` | `unexpected` | 插件内部错误 |
+
+调用方建议：
+
+1. 生成唯一的 `request`，打开链接，轮询结果文件。
+2. 几秒内文件都没出现：Obsidian 没开、库名不对，或 Citekey Import Bridge 没启用（也可能是不支持结果文件的旧版本）。
+3. 读到最终结果后删除这个文件。插件启动时会清理超过 24 小时的结果文件。
+
+例子：
+
+```text
+obsidian://zotero-note?vault=ObsidianVault&citekey=smithExample2026&file=ZoteroLib%2FsmithExample2026&open=false&request=agent-20261215-01
+```
+
+注意：系统打开 `obsidian://` 链接时，Obsidian 仍会被切到前台，`open=false` 只是不新开标签页。
 
 Obsidian 端打开笔记时，优先用 Import Format 的 `outputPathTemplate` 解析出实际路径（仅当模板里只有 `{{citekey}}` 变量时）；解析不了才用 `file` 参数。两者不一致时会提示用户。
 
@@ -67,6 +119,55 @@ obsidian://open?vault=<vault>&file=<folder>%2F<citekey>&paneType=tab
 ```
 
 `paneType=tab` 让笔记在新标签页打开，而不是替换当前标签。
+
+## 给脚本和 agent 用的 HTTP 接口
+
+`obsidian://zotero-note` 只负责让 Obsidian 生成笔记，不会在 Zotero 条目的 Extra 里写 `Obsidian Link`，所以脚本建的笔记在 Zotero 里点不了“打开 Obsidian 笔记”。Zotero 端插件因此在 Zotero 自带的本机服务器上注册了一个接口，效果和右键菜单相同。
+
+**默认关闭。** 在 Zotero → 设置 → Citekey Bridge → **供脚本和 AI agent 使用** 中勾选后才可用（pref `agentAccess`）。
+
+```text
+POST http://127.0.0.1:23119/citekey-bridge/note
+Content-Type: application/json
+```
+
+| 字段 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `citekey` | 是 | | 按 Zotero 原生 Citation Key 字段、Better BibTeX、Extra 里的 `Citation Key:` 查找普通条目（不含回收站） |
+| `action` | 否 | `create` | `create`：发 `obsidian://zotero-note` 并写入链接，等于右键“创建并关联”；`link`：只写入链接，用于笔记已经存在的情况 |
+| `library` | 否 | | Zotero library ID。同一 citekey 出现在多个文库时必填 |
+| `open` | 否 | `true` | `false` 时转给 Obsidian 端，只导入不开标签页 |
+| `request` | 否 | | 转给 Obsidian 端，用来读结果文件，见上文 |
+| `force` | 否 | `false` | 条目已有链接时仍然执行，覆盖原链接 |
+
+返回 JSON，`status` 为 `ok` 或 `error`，`code` 说明原因：
+
+| HTTP | `code` | 含义 |
+| --- | --- | --- |
+| 200 | `sent` | 已把创建链接交给 Obsidian，并写入了 Extra。导入是否成功要看 Obsidian 端的结果文件 |
+| 200 | `linked` / `unchanged` | `link`：已写入 / 已经是同一条链接 |
+| 400 | `bad-request` | 参数不对 |
+| 403 | `disabled` | 设置里没开 |
+| 403 | `browser-request` | 请求像是从网页发出的，拒绝 |
+| 404 | `not-found` | 没有这个 citekey 的条目 |
+| 409 | `ambiguous` | 多个条目同 citekey，返回 `items` 列表，带上 `library` 重试 |
+| 409 | `already-linked` | 已有链接，返回 `existing`；要覆盖就传 `force: true` |
+| 500 | `unexpected` | 插件内部错误 |
+
+例子：
+
+```sh
+curl -s -X POST http://127.0.0.1:23119/citekey-bridge/note \
+  -H "Content-Type: application/json" \
+  -d '{"citekey":"smithExample2026","open":false,"request":"agent-20261215-01"}'
+```
+
+**网页不能调用。** 这个接口会改文献库，所以挡了两层：
+
+1. Zotero 自己的服务器会直接断开像是浏览器发来的请求（User-Agent 以 `Mozilla/` 开头，或带 `Origin` 头），除非带了 Zotero Connector 专用的请求头。网页加不了这些头：自定义请求头会触发 CORS 预检，而 Zotero 不会放行。已在 Zotero 10.0.10 上确认。
+2. 接口自己再拒绝带 `Origin`、`Referer` 头或 `Mozilla/` User-Agent 的请求，并且只接受 `application/json` 的 POST。
+
+因此 Obsidian 插件里的 `requestUrl` 这类带浏览器 User-Agent 的客户端也调用不了，用 curl、Python `requests`、Node 等本机程序调用。
 
 ## 仓库结构
 

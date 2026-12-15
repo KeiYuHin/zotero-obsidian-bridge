@@ -26,7 +26,7 @@
 
 - [Zotero](https://www.zotero.org/download/) 7 或更新版本
 - [Obsidian](https://obsidian.md/download) 桌面版（Windows / macOS / Linux，手机版不支持）
-- 大约 20 分钟
+- 大约 10 分钟
 
 下面还会安装两个现成的插件：Zotero 里的 [Better BibTeX](https://retorque.re/zotero-better-bibtex/installation/)，Obsidian 里的 [Zotero Integration](https://github.com/mgmeyers/obsidian-zotero-integration)。步骤里都有说明。
 
@@ -44,20 +44,16 @@
 
 1. **Zotero：安装 Better BibTeX。** 它负责给每篇文献生成一个唯一的 citekey，例如 `smithDeepLearning2024`。
    做完你应该看到：在 Zotero 中点开一篇文献，右侧信息栏里有 `Citation Key`。
-2. **Obsidian：新建一个名为 `ObsidianVault` 的库，并在里面建一个文件夹 `ZoteroLib`。**
-   做完你应该看到：Obsidian 左下角显示 `ObsidianVault`，左侧文件列表里有 `ZoteroLib`。
-3. **Obsidian：安装并启用 Zotero Integration。** 设置 → 第三方插件 → 关闭安全模式 → 浏览，搜索 `Zotero Integration`。
-4. **Obsidian：放入笔记模板，并新建导入格式 `Paper Note`。** 把本项目的 [模板](docs/zh/template/paper-note-template.md) 复制进库里，然后在 Zotero Integration 设置中添加 Import Format：
-   - Name：`Paper Note`
-   - Output Path：`ZoteroLib/{{citekey}}.md`
-   - Template File：选择刚才复制的模板
-
-   做完你应该看到：在 Obsidian 中按 `Ctrl+P`（macOS 为 `Cmd+P`），运行 `Zotero Integration: Paper Note`，选一篇文献后，`ZoteroLib` 里出现一篇新笔记。**这一步不成功，后面也不会成功。**
-5. **Obsidian：安装 Citekey Import Bridge。** 和第 3 步一样，在社区插件市场搜索 `Citekey Import Bridge`，安装并启用。
-6. **Zotero：安装 Zotero Citekey Bridge。** 从 [Releases](https://github.com/KeiYuHin/zotero-obsidian-bridge/releases/latest) 下载 `zotero-citekey-bridge-版本号.xpi`，在 Zotero 的 工具 → 插件 → 齿轮图标 → 从文件安装插件 中选择它。
-   做完你应该看到：Zotero 设置窗口左侧多了 `Citekey Bridge`。
-7. **试一下。** 前面每一步都确认通过后再试。保持 Zotero 和 Obsidian 都打开。在 Zotero 中右键一篇文献 → **创建并关联 Obsidian 笔记**。
+2. **Obsidian：新建一个名为 `ObsidianVault` 的库**（已有库也可以直接用）。
+3. **Obsidian：安装并启用两个插件。** 设置 → 第三方插件 → 开启社区插件 → 浏览，分别搜索 `Zotero Integration` 和 `Citekey Import Bridge`，各自点“安装”再点“启用”。不需要下载文件，也不需要找隐藏文件夹。
+4. **Obsidian：一键配置。** 打开 Zotero，然后在 Obsidian 设置 → Citekey Import Bridge 点 **一键配置**。它会建好 `ZoteroLib` 文件夹、笔记模板和导入格式 `Paper Note`。
+   做完你应该看到：设置页里每一项都是 ✅，最下面显示“Zotero 里要填的库名”。
+5. **Zotero：安装 Zotero Citekey Bridge。** 从 [Releases](https://github.com/KeiYuHin/zotero-obsidian-bridge/releases/latest) 下载 `zotero-citekey-bridge-版本号.xpi`，在 Zotero 的 工具 → 插件 → 齿轮图标 → 从文件安装插件 中选择它。然后在 Zotero 设置 → Citekey Bridge 里，库名填第 4 步显示的库名。
+   做完你应该看到：点 **测试：在 Obsidian 中打开这个库**，Obsidian 弹到前台。
+6. **试一下。** 保持 Zotero 和 Obsidian 都打开。在 Zotero 中右键一篇文献 → **创建并关联 Obsidian 笔记**。
    做完你应该看到：Obsidian 弹到前台，在新标签页打开这篇文献的笔记；Zotero 中这条文献的 `Extra` 字段多了一行 `Obsidian Link: ...`。
+
+出错时，如果 Obsidian 的提示下面有 **一键修复并重新导入** 按钮，点它就行。
 
 ## 日常使用
 
@@ -76,7 +72,7 @@
 
 1. **Zotero 没打开。** Obsidian 导入时要从 Zotero 读数据，Zotero 必须在运行。
 2. **名字没对上。** Zotero 端设置里的库名、文件夹、导入格式名，要和 Obsidian 里的完全一样，包括大小写和空格。
-3. **第 4 步没跑通。** 先确认在 Obsidian 里手动运行 `Zotero Integration: Paper Note` 能生成笔记。
+3. **第 4 步没做完。** 打开 Obsidian 设置 → Citekey Import Bridge，确认每一项都是 ✅；不是的话点 **一键配置**。
 
 其他情况见 [常见问题](docs/zh/troubleshooting.md)。
 

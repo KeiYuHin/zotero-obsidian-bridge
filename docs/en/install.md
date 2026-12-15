@@ -1,27 +1,27 @@
 # Install guide
 
-This guide is for people who **have used Zotero but have never installed an Obsidian plugin**. Follow the steps in order. Each step ends with a **Check**; make sure it passes before moving on.
+This guide is for people who **have used Zotero but have never installed an Obsidian plugin**. There are 6 steps and they take about 10 minutes. Follow them in order. Each step ends with a **Check**; make sure it passes before moving on.
+
+On macOS, read `Ctrl` as `Cmd`. Zotero's settings are under **Zotero → Settings** (on Windows, **Edit → Settings**).
 
 The guide uses the default names throughout. Don't rename anything on your first setup. Get it working first, then see [Customization](customize.md).
 
-| Name | Default | Used in |
-| --- | --- | --- |
-| Obsidian vault name | `ObsidianVault` | Steps 2 and 7 |
-| Literature note folder | `ZoteroLib` | Steps 2 and 5 |
-| Import format name | `Paper Note` | Step 5 |
+| Name | Default |
+| --- | --- |
+| Obsidian vault name | `ObsidianVault` |
+| Literature note folder | `ZoteroLib` |
+| Import format name | `Paper Note` |
 
 > Menu names follow the English interface. 中文版见 [安装指南](../zh/install.md)。
 
 ## Contents
 
 1. [Zotero: install Better BibTeX](#1-zotero-install-better-bibtex)
-2. [Obsidian: create the vault and folder](#2-obsidian-create-the-vault-and-folder)
-3. [Obsidian: install Zotero Integration](#3-obsidian-install-zotero-integration)
-4. [Obsidian: add the note template](#4-obsidian-add-the-note-template)
-5. [Obsidian: create the import format Paper Note](#5-obsidian-create-the-import-format-paper-note)
-6. [Obsidian: install Citekey Import Bridge](#6-obsidian-install-citekey-import-bridge)
-7. [Zotero: install Zotero Citekey Bridge](#7-zotero-install-zotero-citekey-bridge)
-8. [Try it](#8-try-it)
+2. [Obsidian: create a vault](#2-obsidian-create-a-vault)
+3. [Obsidian: install two plugins](#3-obsidian-install-two-plugins)
+4. [Obsidian: one-click setup](#4-obsidian-one-click-setup)
+5. [Zotero: install Zotero Citekey Bridge](#5-zotero-install-zotero-citekey-bridge)
+6. [Try it](#6-try-it)
 
 ---
 
@@ -30,10 +30,10 @@ The guide uses the default names throughout. Don't rename anything on your first
 Better BibTeX gives every item a unique **citekey** (for example `smithDeepLearning2024`). This project uses the citekey to decide which note belongs to which paper.
 
 1. Open the [Better BibTeX releases page](https://github.com/retorquere/zotero-better-bibtex/releases/latest) and download `zotero-better-bibtex-<version>.xpi`.
-   In Firefox, clicking the link tries to install it as a browser add-on, so **right-click → Save Link As** instead.
+   In Firefox, clicking the link tries to install it as a browser add-on. **Right-click → Save Link As** instead.
 2. In Zotero, open **Tools → Plugins**.
 3. Click the **gear icon** at the top right → **Install Plugin From File**, and pick the `.xpi` you downloaded.
-4. Restart Zotero if asked.
+4. Restart Zotero when asked.
 
 ![Zotero plugin manager: gear menu → Install Plugin From File](../images/zotero-install-from-file.png)
 
@@ -41,154 +41,119 @@ Better BibTeX gives every item a unique **citekey** (for example `smithDeepLearn
 
 ---
 
-## 2. Obsidian: create the vault and folder
+## 2. Obsidian: create a vault
 
-An Obsidian "vault" is just an ordinary folder on your computer. Notes are stored in it as `.md` files.
+An Obsidian "vault" is just an ordinary folder on your computer; notes are `.md` files inside it.
 
-1. Open Obsidian. If this is your first time, choose **Create new vault** on the welcome screen. If you already have a vault, click the vault name at the bottom left → **Manage vaults** → **Create**.
-2. Enter `ObsidianVault` as the vault name, choose any location, and click Create.
-3. Right-click an empty area of the file list on the left → **New folder**, and name it `ZoteroLib`.
+1. Open Obsidian. On first use, choose **Create new vault** on the welcome screen. If you already have a vault, click the vault name at the bottom left → **Manage vaults** → **Create**.
+2. Name it `ObsidianVault`, pick any location, and click Create.
 
-> Already have a vault you'd rather use? That's fine, but note its name: you will enter it in the Zotero settings in step 7.
+> Already have a vault you want to use? Use it. Step 4 tells you the vault name to enter in Zotero.
 
-**Check**: `ObsidianVault` shows at the bottom left of Obsidian, and the file list has a `ZoteroLib` folder.
+**Check**: `ObsidianVault` shows at the bottom left of Obsidian.
 
 ---
 
-## 3. Obsidian: install Zotero Integration
+## 3. Obsidian: install two plugins
 
-Zotero Integration is an existing Obsidian plugin. It reads item data from Zotero and creates notes from a template. This project only starts the import from Zotero; Zotero Integration does the actual note creation.
+Both plugins are in Obsidian's community plugin browser. There is nothing to download and no hidden folder to find.
+
+- **Zotero Integration** (by mgmeyers): reads item data from Zotero and writes the note from a template.
+- **Citekey Import Bridge** (by Yuxuan Qi): this project's Obsidian half, which receives the requests from Zotero.
 
 1. Open Obsidian **Settings** (gear icon at the bottom left) → **Community plugins**.
-2. Click **Turn on community plugins**. Older versions call this "Turn off Restricted mode".
-3. Click **Browse** next to Community plugins, and search for `Zotero Integration` by mgmeyers.
-4. Click **Install**, then **Enable**.
+2. Click **Turn on community plugins**. In older versions this button is called "Turn off safe mode".
+3. Click **Browse** next to **Community plugins**, search for `Zotero Integration`, click **Install**, then **Enable**.
+4. Search for `Citekey Import Bridge` and again click **Install**, then **Enable**.
 
 ![Zotero Integration in Obsidian's community plugin browser](../images/obsidian-zotero-integration.png)
 
-**Check**: `Zotero Integration` appears at the bottom of the Settings sidebar.
+**Check**: both `Zotero Integration` and `Citekey Import Bridge` appear at the bottom of the Settings sidebar.
+
+> Click "Enable" for both plugins; installing alone is not enough.
 
 ---
 
-## 4. Obsidian: add the note template
+## 4. Obsidian: one-click setup
 
-The template decides what a note looks like: title, authors, journal, DOI, jump links, and the area where you write your own notes.
+Zotero Integration needs a note template and an "Import Format" (which template to use and where the note goes). Citekey Import Bridge can create both for you.
 
-1. Create a folder named `Templates` in your vault (any name works).
-2. In `Templates`, create a note named `Paper Note Template`.
-3. Open this project's [paper-note-template.md](../zh/template/paper-note-template.md), click **Raw** at the top right of the GitHub page, select everything, copy it, and paste it into that note.
+1. Open Zotero. Better BibTeX serves the data, and the connection check below needs it running.
+2. In Obsidian **Settings**, click **Citekey Import Bridge** in the sidebar.
+3. Click **Set up for me**.
 
-> After pasting, Obsidian may show the opening `---` block as a "Properties" panel. That's normal.
+A message at the top right lists what it did:
 
-What each part of the template does: [Template guide](template/README.md).
+- created the folder `ZoteroLib`, where literature notes go;
+- wrote the note template `Templates/Paper Note Template.md`;
+- added the import format `Paper Note` to Zotero Integration.
 
-**Check**: your vault has `Templates/Paper Note Template.md`, and it starts with `---` and `title: "{{title}}"`.
+It never overwrites existing files or settings. What is already there stays; only what is missing gets added.
 
----
+**Check**:
 
-## 5. Obsidian: create the import format Paper Note
+- Every item on the settings page has a ✅: Zotero Integration plugin, Import format "Paper Note", Note template, Connection to Zotero.
+- Note the **Vault name for Zotero** at the bottom of the page (there is a Copy button). You need it in step 5.
 
-An "Import Format" is a Zotero Integration configuration: which template to use and where to save the note. This project calls the import format named `Paper Note` by default.
+If "Connection to Zotero" shows ❌, make sure Zotero is open and Better BibTeX is installed, then click the refresh icon to check again. Zotero needs **no** extra port or network permission.
 
-1. Open **Settings → Zotero Integration**.
-2. Under **Import Formats**, click **Add Import Format**.
-3. Fill in:
+> To double-check: press `Ctrl+P`, run **Zotero Integration: Paper Note**, and pick a paper. A note named after its citekey should appear in `ZoteroLib`. You can keep or delete this test note.
+
+<details>
+<summary>Prefer to set it up by hand: the template and import format</summary>
+
+1. Create the folders `ZoteroLib` and `Templates` in your vault.
+2. In `Templates`, create a note named `Paper Note Template`. Open this project's [paper-note-template.md](../zh/template/paper-note-template.md), click **Raw** at the top right of the GitHub page, select all, copy, and paste it into the note. **The template must not be empty.**
+3. Open **Settings → Zotero Integration**, click **Add Import Format** under **Import Formats**, and fill in:
 
    | Field | Value |
    | --- | --- |
    | Name | `Paper Note` |
    | Output Path | `ZoteroLib/{{citekey}}.md` |
-   | Template File | `Templates/Paper Note Template.md` |
+   | Template File | pick `Templates/Paper Note Template.md` |
 
-   Leave the other fields at their defaults. `Paper Note` has one space in the middle, and the case must match.
+   Leave the other fields as they are. `Paper Note` has one space in the middle, and case matters.
 
 ![Zotero Integration Import Format settings: Name and Output Path](../images/zotero-integration-format.png)
 
-**Check (important)**:
-
-1. Make sure Zotero is running.
-2. In Obsidian, press `Ctrl+P` (`Cmd+P` on macOS) to open the command palette, type `Paper Note`, and run **Zotero Integration: Paper Note**.
-3. Pick a paper in the Zotero search box that pops up.
-4. A new note named after the citekey appears in `ZoteroLib`, with the template filled in.
-
-**If this step fails, nothing after it will work.** If it fails, see [Troubleshooting: manual import with Zotero Integration fails](troubleshooting.md#manual-import-with-zotero-integration-fails).
-
-You can keep or delete the test note.
-
----
-
-## 6. Obsidian: install Citekey Import Bridge
-
-This is the Obsidian half of this project. It is listed in Obsidian's community plugin browser, so you install it the same way as Zotero Integration in step 3.
-
-1. Open Obsidian **Settings → Community plugins** and click **Browse** next to Community plugins.
-2. Search for `Citekey Import Bridge` by Yuxuan Qi.
-3. Click **Install**, then **Enable**.
-
-<details>
-<summary>If you cannot reach the community plugin browser: install by hand</summary>
-
-1. Open this project's [Releases page](https://github.com/KeiYuHin/zotero-obsidian-bridge/releases/latest), download `citekey-import-bridge-<version>.zip`, and extract it. You should get `main.js` and `manifest.json`.
-2. Open Obsidian **Settings → Community plugins** and click the **folder icon** next to **Installed plugins**. This opens your vault's `.obsidian/plugins` folder. `.obsidian` is a hidden folder, so use this button rather than looking for it yourself.
-3. In `plugins`, create a folder `citekey-import-bridge` and put `main.js` and `manifest.json` in it:
-
-   ```text
-   ObsidianVault/
-   └── .obsidian/
-       └── plugins/
-           └── citekey-import-bridge/
-               ├── main.js
-               └── manifest.json
-   ```
-
-4. Back in Obsidian, click the **refresh icon** next to **Installed plugins**, find **Citekey Import Bridge** in the list, and turn it on.
-
-A plugin installed by hand does not update itself. To get updates, delete that folder and install from the community plugin browser instead.
+4. The template's `Goto Obsidian` link says `vault=ObsidianVault`. If your vault has another name, change it there.
 
 </details>
 
-![Enabling Citekey Import Bridge in Obsidian's installed plugins list](../images/obsidian-bridge-enabled.png)
-
-**Check**: in the Installed plugins list, the toggle for Citekey Import Bridge is on.
-
 ---
 
-## 7. Zotero: install Zotero Citekey Bridge
+## 5. Zotero: install Zotero Citekey Bridge
 
-This is the Zotero half of this project. It adds the context menu items.
+This is the Zotero half of the project. It adds the context menu.
 
-1. Open this project's [Releases page](https://github.com/KeiYuHin/zotero-obsidian-bridge/releases/latest) and download `zotero-citekey-bridge-<version>.xpi`. In Firefox, again use **right-click → Save Link As**.
+1. Open this project's [Releases page](https://github.com/KeiYuHin/zotero-obsidian-bridge/releases/latest) and download `zotero-citekey-bridge-<version>.xpi`. In Firefox, again use **Right-click → Save Link As**.
 2. In Zotero, open **Tools → Plugins**, click the **gear icon** → **Install Plugin From File**, and pick the `.xpi`.
-3. Open Zotero's settings: **Edit → Settings** on Windows / Linux, **Zotero → Settings** on macOS.
-4. Click **Citekey Bridge** on the left and check the three settings:
+3. Open Zotero's settings, click **Citekey Bridge** on the left, and check the three settings:
 
    | Setting | Value |
    | --- | --- |
-   | Obsidian vault name | The vault name from step 2, default `ObsidianVault` |
+   | Obsidian vault name | the vault name shown at the bottom of the step 4 settings page, exactly |
    | Literature note folder | `ZoteroLib` |
    | Import format name | `Paper Note` |
 
-5. Click **Test: open this vault in Obsidian**.
+4. Click **Test: open this vault in Obsidian**.
 
-![The Citekey Bridge pane in Zotero's settings](../images/zotero-settings-pane.png)
+![Citekey Bridge pane in Zotero's settings](../images/zotero-settings-pane.png)
 
 **Check**: after clicking the test button, Obsidian comes to the front and shows your vault. If Obsidian says the vault was not found, the vault name is wrong; compare it with the name at the bottom left of Obsidian.
 
 ---
 
-## 8. Try it
-
-Only try this after every "Check" in steps 1–7 has passed. If setup isn't finished, Obsidian usually reports "Import failed".
+## 6. Try it
 
 1. Keep both Zotero and Obsidian open.
-2. In Zotero, select **one** paper, right-click → **Create and Link Obsidian Note**.
+2. In Zotero, select **one** item, right-click → **Create and Link Obsidian Note**.
 
 **Check**:
 
-- Zotero shows "Sent to Obsidian" at the bottom right.
 - Obsidian comes to the front, opens the paper's note in a new tab, and shows "Imported and opened" at the top right.
-- In Zotero, the item's `Extra` field ends with a new line `Obsidian Link: obsidian://open?...`.
+- In Zotero, the item's `Extra` field gains a last line `Obsidian Link: obsidian://open?...`.
 
-From now on, right-click → **Open Obsidian Note** takes you straight back to the note. While reading the PDF, you can also right-click the reader tab or the PDF page.
+From now on, right-click → **Open Obsidian Note** takes you straight back to the note.
 
-If everything passed, you're set. If not, see [Troubleshooting](troubleshooting.md).
+If Obsidian shows an error with a **Fix it and import again** button under it, click the button. For anything else, see [Troubleshooting](troubleshooting.md).

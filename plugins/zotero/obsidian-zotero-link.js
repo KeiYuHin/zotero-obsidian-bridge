@@ -4,6 +4,8 @@ var ZoteroObsidianCitekeyLink = {
 	PREF_PREFIX: "extensions.zotero-citekey-bridge.",
 	EXTRA_LABEL: "Obsidian Link",
 	CREATE_BASE_URL: "obsidian://zotero-note",
+	ENDPOINT_PATH: "/citekey-bridge/note",
+	REQUEST_ID: /^[A-Za-z0-9_-]{1,64}$/,
 	windows: new Map(),
 
 	DEFAULTS: Object.freeze({
@@ -47,7 +49,10 @@ var ZoteroObsidianCitekeyLink = {
 			prefMatchPath: "Output Path：",
 			prefTest: "测试：在 Obsidian 中打开这个库",
 			prefReset: "恢复默认",
-			prefTestHint: "Obsidian 应打开名为“{vault}”的库。如果提示找不到库，说明库名填错了。"
+			prefTestHint: "Obsidian 应打开名为“{vault}”的库。如果提示找不到库，说明库名填错了。",
+			prefAgentTitle: "供脚本和 AI agent 使用",
+			prefAgentEnable: "允许本机程序通过 HTTP 创建和关联笔记",
+			prefAgentHint: "开启后，本机程序可以向 http://127.0.0.1:23119/citekey-bridge/note 发请求，效果和右键菜单相同，会在文献的 Extra 里写入 Obsidian 链接。网页发起的请求一律拒绝。不用脚本或 agent 就保持关闭。"
 		},
 		en: {
 			menuCreate: "Create and Link Obsidian Note",
@@ -83,7 +88,10 @@ var ZoteroObsidianCitekeyLink = {
 			prefMatchPath: "Output Path:",
 			prefTest: "Test: open this vault in Obsidian",
 			prefReset: "Restore defaults",
-			prefTestHint: "Obsidian should open the vault \"{vault}\". If it says the vault was not found, the name is wrong."
+			prefTestHint: "Obsidian should open the vault \"{vault}\". If it says the vault was not found, the name is wrong.",
+			prefAgentTitle: "For scripts and AI agents",
+			prefAgentEnable: "Allow programs on this computer to create and link notes over HTTP",
+			prefAgentHint: "When on, programs on this computer can send requests to http://127.0.0.1:23119/citekey-bridge/note. They do what the context menu does, including writing the Obsidian link into the item's Extra field. Requests from web pages are always refused. Leave this off unless you use a script or agent."
 		}
 	},
 
@@ -133,6 +141,19 @@ var ZoteroObsidianCitekeyLink = {
 			.trim();
 	},
 
+	getBoolPref(name) {
+		return Zotero.Prefs.get(this.PREF_PREFIX + name, true) === true;
+	},
+
+	setBoolPref(name, value) {
+		if (value) {
+			Zotero.Prefs.set(this.PREF_PREFIX + name, true, true);
+		}
+		else {
+			Zotero.Prefs.clear(this.PREF_PREFIX + name, true);
+		}
+	},
+
 	get config() {
 		return {
 			vaultName: this.getPref("vaultName"),
@@ -174,6 +195,14 @@ var ZoteroObsidianCitekeyLink = {
 		for (const [id, key] of Object.entries(text)) {
 			$(id).textContent = this.t(key);
 		}
+		$("zcb-agent-title").textContent = this.t("prefAgentTitle");
+		$("zcb-agent-hint").textContent = this.t("prefAgentHint");
+		const agent = $("zcb-agent");
+		agent.setAttribute("label", this.t("prefAgentEnable"));
+		agent.checked = this.getBoolPref("agentAccess");
+		agent.addEventListener("command", () => {
+			this.setBoolPref("agentAccess", agent.checked);
+		});
 		$("zcb-test").setAttribute("label", this.t("prefTest"));
 		$("zcb-reset").setAttribute("label", this.t("prefReset"));
 
@@ -654,14 +683,19 @@ var ZoteroObsidianCitekeyLink = {
 		return folder ? `${folder}/${citekey}` : citekey;
 	},
 
-	buildCreateURL(citekey) {
+	buildCreateURL(citekey, extra = {}) {
 		const { vaultName, format } = this.config;
-		return (
+		let url =
 			`${this.CREATE_BASE_URL}?vault=${encodeURIComponent(vaultName)}` +
 			`&citekey=${encodeURIComponent(citekey)}` +
 			`&file=${encodeURIComponent(this.notePath(citekey))}` +
-			`&format=${encodeURIComponent(format)}`
-		);
+			`&format=${encodeURIComponent(format)}`;
+		for (const [name, value] of Object.entries(extra)) {
+			if (value !== undefined && value !== null && value !== "") {
+				url += `&${name}=${encodeURIComponent(String(value))}`;
+			}
+		}
+		return url;
 	},
 
 	buildOpenURL(citekey) {
@@ -709,6 +743,206 @@ var ZoteroObsidianCitekeyLink = {
 
 	escapeRegExp(value) {
 		return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	},
+
+	// ---------- HTTP endpoint for scripts and agents ----------
+
+	registerEndpoint() {
+		const plugin = this;
+		const Endpoint = function () {};
+		Endpoint.prototype = {
+			supportedMethods: ["POST"],
+			supportedDataTypes: ["application/json"],
+			// One parameter: Zotero passes { method, headers, data, ... }.
+			init(request) {
+				return plugin.handleEndpointRequest(request);
+			}
+		};
+		this.endpoint = Endpoint;
+		Zotero.Server.Endpoints[this.ENDPOINT_PATH] = Endpoint;
+	},
+
+	unregisterEndpoint() {
+		if (this.endpoint && Zotero.Server.Endpoints[this.ENDPOINT_PATH] === this.endpoint) {
+			delete Zotero.Server.Endpoints[this.ENDPOINT_PATH];
+		}
+		this.endpoint = null;
+	},
+
+	/**
+	 * Zotero's server already drops requests that look like they come from a
+	 * browser (Mozilla user agent or an Origin header) unless they carry the
+	 * Connector's headers. This endpoint refuses those too, so a web page
+	 * can never write to the library through it.
+	 */
+	isBrowserRequest(headers) {
+		const userAgent = String(headers["user-agent"] || "");
+		return (
+			"origin" in headers ||
+			"referer" in headers ||
+			userAgent.startsWith("Mozilla/")
+		);
+	},
+
+	async handleEndpointRequest({ headers = {}, data } = {}) {
+		const reply = (status, body) => [
+			status,
+			"application/json",
+			JSON.stringify(body)
+		];
+		const fail = (status, code, message, extra = {}) =>
+			reply(status, { status: "error", code, message, ...extra });
+
+		try {
+			if (this.isBrowserRequest(headers)) {
+				return fail(403, "browser-request", "Requests from web pages are not accepted.");
+			}
+			if (!this.getBoolPref("agentAccess")) {
+				return fail(403, "disabled",
+					"Turned off. Enable it in Zotero Settings → Citekey Bridge → For scripts and AI agents.");
+			}
+			if (!data || typeof data !== "object" || Array.isArray(data)) {
+				return fail(400, "bad-request", "Send a JSON object.");
+			}
+
+			const citekey = this.cleanCitationKey(data.citekey);
+			const action = data.action === undefined ? "create" : data.action;
+			const request = data.request === undefined ? "" : String(data.request);
+			const library = data.library === undefined ? null : Number(data.library);
+			if (!citekey) {
+				return fail(400, "bad-request", "citekey is required.");
+			}
+			if (action !== "create" && action !== "link") {
+				return fail(400, "bad-request", "action must be \"create\" or \"link\".");
+			}
+			if (request && !this.REQUEST_ID.test(request)) {
+				return fail(400, "bad-request", "request must be 1-64 letters, digits, - or _.");
+			}
+			if (library !== null && !Number.isInteger(library)) {
+				return fail(400, "bad-request", "library must be a Zotero library ID.");
+			}
+
+			const items = await this.findItemsByCitekey(citekey, library);
+			if (!items.length) {
+				return fail(404, "not-found", `No regular item has the citation key ${citekey}.`);
+			}
+			if (items.length > 1) {
+				return fail(409, "ambiguous", "Several items have this citation key; pass library.", {
+					items: items.map((item) => ({ libraryID: item.libraryID, key: item.key }))
+				});
+			}
+
+			const item = items[0];
+			const link = this.buildOpenURL(citekey);
+			const existing = this.getStoredLink(item);
+			const base = {
+				citekey,
+				action,
+				libraryID: item.libraryID,
+				itemKey: item.key,
+				link
+			};
+
+			if (existing && !data.force) {
+				if (action === "link" && existing === link) {
+					return reply(200, { status: "ok", code: "unchanged", ...base });
+				}
+				return fail(409, "already-linked",
+					"The item is already linked. Pass force: true to replace the link.",
+					{ ...base, existing });
+			}
+
+			if (action === "link") {
+				await this.setStoredLink(item, link);
+				return reply(200, { status: "ok", code: "linked", ...base });
+			}
+
+			const createURL = this.buildCreateURL(citekey, {
+				library: item.libraryID === Zotero.Libraries.userLibraryID ? "" : item.libraryID,
+				open: data.open === false ? "false" : "",
+				request
+			});
+			this.launchObsidianURL(createURL);
+			await this.setStoredLink(item, link);
+			return reply(200, {
+				status: "ok",
+				code: "sent",
+				...base,
+				createURL,
+				request,
+				message: request
+					? "Sent to Obsidian. Read the result file written by Citekey Import Bridge."
+					: "Sent to Obsidian. Pass request to learn whether the import worked."
+			});
+		}
+		catch (error) {
+			Zotero.logError(error);
+			return fail(500, "unexpected", error?.message || String(error));
+		}
+	},
+
+	async findItemsByCitekey(citekey, libraryID = null) {
+		const ids = new Set();
+		const fieldID = (name) => {
+			try {
+				return Zotero.ItemFields.getID(name) || 0;
+			}
+			catch (error) {
+				return 0;
+			}
+		};
+		const sql =
+			"SELECT itemID FROM itemData JOIN itemDataValues USING (valueID) " +
+			"WHERE fieldID=? AND value";
+
+		// Zotero 8+: native field.
+		const nativeID = fieldID("citationKey");
+		if (nativeID) {
+			for (const id of await Zotero.DB.columnQueryAsync(`${sql}=?`, [nativeID, citekey]) || []) {
+				ids.add(id);
+			}
+		}
+
+		// Better BibTeX.
+		try {
+			const bbt = Zotero.BetterBibTeX;
+			if (bbt?.ready && typeof bbt.ready.then === "function") {
+				await bbt.ready;
+			}
+			const records = bbt?.KeyManager?.all?.((record) => record.citationKey === citekey);
+			for (const record of records || []) {
+				if (record?.itemID) {
+					ids.add(record.itemID);
+				}
+			}
+		}
+		catch (error) {
+			Zotero.debug("Zotero Citekey Bridge: Better BibTeX key search failed");
+			Zotero.logError(error);
+		}
+
+		// Keys kept in Extra; checked exactly below.
+		const extraID = fieldID("extra");
+		if (extraID) {
+			for (const id of await Zotero.DB.columnQueryAsync(`${sql} LIKE ?`, [extraID, `%${citekey}%`]) || []) {
+				ids.add(id);
+			}
+		}
+
+		const found = [];
+		for (const id of ids) {
+			const item = Zotero.Items.get(id);
+			if (!item?.isRegularItem?.() || item.deleted) {
+				continue;
+			}
+			if (libraryID !== null && item.libraryID !== libraryID) {
+				continue;
+			}
+			if ((await this.getCitationKey(item)) === citekey) {
+				found.push(item);
+			}
+		}
+		return found;
 	},
 
 	// ---------- Dialogs ----------

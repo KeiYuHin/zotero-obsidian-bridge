@@ -11,6 +11,7 @@
 | `vaultName` | `ObsidianVault` | 创建链接的 `vault` 参数、打开链接的 `vault` 参数 |
 | `folder` | `ZoteroLib` | 笔记路径 `<folder>/<citekey>`；保存时统一 `\` → `/`，去掉首尾 `/` |
 | `format` | `Paper Note` | 创建链接的 `format` 参数 |
+| `agentAccess` | `false` | 是否开放 HTTP 接口 `/citekey-bridge/note`，见 [开发者文档：给脚本和 agent 用的 HTTP 接口](README.md#给脚本和-agent-用的-http-接口) |
 
 - 默认值写在 [prefs.js](../../../plugins/zotero/prefs.js)，代码中 `DEFAULTS` 也有一份兜底。
 - 设置面板 [preferences.xhtml](../../../plugins/zotero/preferences.xhtml) 通过 `Zotero.PreferencePanes.register` 注册。面板不使用 `preference` 属性自动绑定，而是由 `initPrefsPane()` 手动读写，同时实时显示 Obsidian 端应填的 Name 和 Output Path。

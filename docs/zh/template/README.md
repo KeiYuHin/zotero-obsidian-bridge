@@ -1,6 +1,6 @@
 # 模板说明
 
-[paper-note-template.md](paper-note-template.md) 是配合本项目使用的文献笔记模板，由 Obsidian 插件 Zotero Integration 渲染。怎么把它放进库、挂到导入格式上，见 [安装指南第 4、5 步](../install.md#4-obsidian放入笔记模板)。
+[paper-note-template.md](paper-note-template.md) 是配合本项目使用的文献笔记模板，由 Obsidian 插件 Zotero Integration 渲染。Obsidian 设置 → Citekey Import Bridge → **一键配置** 会自动把它放进库、挂到导入格式上，见 [安装指南第 4 步](../install.md#4-obsidian一键配置)。
 
 模板语法是 Zotero Integration 使用的 Nunjucks：`{{ ... }}` 填入文献字段，`{% ... %}` 是控制语句。完整字段列表见 [Zotero Integration 的模板文档](https://github.com/mgmeyers/obsidian-zotero-integration/blob/main/docs/Templating.md)。
 
@@ -55,7 +55,8 @@
 
 ## 修改模板
 
-可以随意增删字段和小标题，不影响本项目的插件。只需注意两点：
+可以随意增删字段和小标题，不影响本项目的插件。只需注意三点：
 
+- 属性区里含 `{{ }}` 的值要加英文双引号，例如 `citekey: "{{citekey}}"`。不加引号时 Obsidian 会把 `{{citekey}}` 当成对象，属性面板里显示成红色的 `{"{ citekey }":null}`；在属性面板里改过一次，模板就被改坏了。引号里面要用单引号，例如 `year: "{{date | format('YYYY')}}"`。
 - 保留 `persist` 区块，否则重新导入会覆盖你的笔记。
 - Import Format 的 Output Path 保持 `文件夹/{{citekey}}.md` 的形式，插件靠它找到并打开笔记。
