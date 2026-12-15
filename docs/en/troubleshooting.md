@@ -12,6 +12,7 @@ Find the section that matches what you see. Most problems come from three places
 - [Obsidian can't find the vault, or opens a different vault](#obsidian-cant-find-the-vault-or-opens-a-different-vault)
 - [Obsidian says Zotero Integration is not installed](#obsidian-says-zotero-integration-is-not-installed)
 - [Obsidian says there is no Import Format named "…"](#obsidian-says-there-is-no-import-format-named-)
+- [Obsidian can't connect to Zotero, or reports a template problem](#obsidian-cant-connect-to-zotero-or-reports-a-template-problem)
 - [Obsidian says the import failed](#obsidian-says-the-import-failed)
 - [Manual import with Zotero Integration fails](#manual-import-with-zotero-integration-fails)
 - [Obsidian warns that the two paths don't match](#obsidian-warns-that-the-two-paths-dont-match)
@@ -69,6 +70,13 @@ The message lists the import formats you have. Either:
 
 - change Zotero → Settings → Citekey Bridge → **Import format name** to one of the listed names, or
 - create an import format with that name in Obsidian's Zotero Integration settings ([Install guide step 5](install.md#5-obsidian-create-the-import-format-paper-note)).
+
+### Obsidian can't connect to Zotero, or reports a template problem
+
+Citekey Import Bridge runs two checks before it imports:
+
+- **"Cannot connect to Zotero"**: Zotero isn't running, Better BibTeX isn't enabled, or **Database** in Zotero Integration's settings isn't `Zotero`. Zotero needs no extra port or permission; see the next section.
+- **"has no template file" or "template file does not exist"**: go back to [Install guide step 4](install.md#4-obsidian-add-the-note-template) and [step 5](install.md#5-obsidian-create-the-import-format-paper-note) and pick a Template File for the Import Format.
 
 ### Obsidian says the import failed
 

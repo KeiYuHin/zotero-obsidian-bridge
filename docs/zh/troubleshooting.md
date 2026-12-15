@@ -10,6 +10,7 @@
 - [Obsidian 提示找不到库，或打开了别的库](#obsidian-提示找不到库或打开了别的库)
 - [Obsidian 提示没有找到 Zotero Integration](#obsidian-提示没有找到-zotero-integration)
 - [Obsidian 提示没有名为“…”的 Import Format](#obsidian-提示没有名为的-import-format)
+- [Obsidian 提示连不上 Zotero，或模板文件有问题](#obsidian-提示连不上-zotero或模板文件有问题)
 - [Obsidian 提示导入失败](#obsidian-提示导入失败)
 - [Zotero Integration 手动导入失败](#zotero-integration-手动导入失败)
 - [Obsidian 提示两边路径不一致](#obsidian-提示两边路径不一致)
@@ -67,6 +68,13 @@ Zotero 端填的库名和 Obsidian 的库名不一致。看 Obsidian 左下角�
 
 - 把 Zotero → 设置 → Citekey Bridge → **导入格式名** 改成列表里的某一个；或者
 - 在 Obsidian 的 Zotero Integration 设置里新建一个同名的导入格式（[安装指南第 5 步](install.md#5-obsidian新建导入格式-paper-note)）。
+
+### Obsidian 提示连不上 Zotero，或模板文件有问题
+
+Citekey Import Bridge 在导入前会先做两项检查：
+
+- **“连不上 Zotero”**：Zotero 没在运行、Better BibTeX 没启用，或 Zotero Integration 设置里的 **Database** 不是 `Zotero`。不需要为 Zotero 开放端口或权限，见下一节。
+- **“还没有选择模板文件”或“模板文件不存在”**：回到 [安装指南第 4 步](install.md#4-obsidian放入笔记模板) 和 [第 5 步](install.md#5-obsidian新建导入格式-paper-note)，为 Import Format 选择 Template File。
 
 ### Obsidian 提示导入失败
 

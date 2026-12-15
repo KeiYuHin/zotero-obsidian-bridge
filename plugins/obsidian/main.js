@@ -1,11 +1,18 @@
 const obsidian = require("obsidian");
-const { Notice, Plugin, TFile, normalizePath } = obsidian;
+const { Notice, Plugin, TFile, normalizePath, requestUrl } = obsidian;
 
 const ZOTERO_INTEGRATION_ID = "obsidian-zotero-desktop-connector";
 const DEFAULT_FORMAT = "Paper Note";
 const DEFAULT_NOTE_FOLDER = "ZoteroLib";
 const FILE_LOOKUP_RETRIES = 20;
 const FILE_LOOKUP_INTERVAL_MS = 100;
+const ZOTERO_PORTS = { Zotero: "23119", "Juris-M": "24119" };
+const TEMPLATE_FIELDS = [
+  "templatePath",
+  "headerTemplatePath",
+  "annotationTemplatePath",
+  "footerTemplatePath"
+];
 
 const STRINGS = {
   zh: {
@@ -18,6 +25,11 @@ const STRINGS = {
       "Zotero Integration 里没有名为“{format}”的 Import Format。现有的是：{names}。请在 Zotero 的 Citekey Bridge 设置里改成其中一个，或在 Zotero Integration 里新建它。",
     noFormatAtAll:
       "Zotero Integration 里还没有任何 Import Format。请先在 设置 → Zotero Integration → Import Formats 中添加名为“{format}”的格式。",
+    noTemplate:
+      "Import Format“{format}”还没有选择模板文件。请在 设置 → Zotero Integration → Import Formats 中为它选择 Template File。",
+    templateMissing: "Import Format“{format}”的模板文件不存在：{path}\n请重新选择 Template File。",
+    noZotero:
+      "连不上 Zotero（{url}）。\n\n请确认 Zotero 正在运行、Better BibTeX 已启用，并且 Zotero Integration 设置里的 Database 是 Zotero。不需要为 Zotero 开放端口或权限。",
     importFailed: "导入失败：{message}\n\n常见原因：Zotero 没有打开，或 Better BibTeX 没有安装。",
     notOpened: "已导入，但没找到笔记文件：{path}\n请检查 Import Format 的 Output Path。",
     pathMismatch:
@@ -34,6 +46,11 @@ const STRINGS = {
       "Zotero Integration has no Import Format named \"{format}\". Available: {names}. Change the format name in Zotero's Citekey Bridge settings, or create it in Zotero Integration.",
     noFormatAtAll:
       "Zotero Integration has no Import Formats yet. Add one named \"{format}\" under Settings → Zotero Integration → Import Formats.",
+    noTemplate:
+      "The Import Format \"{format}\" has no template file. Pick a Template File for it under Settings → Zotero Integration → Import Formats.",
+    templateMissing: "The template file of the Import Format \"{format}\" does not exist: {path}\nPick the Template File again.",
+    noZotero:
+      "Cannot connect to Zotero ({url}).\n\nMake sure Zotero is running, Better BibTeX is enabled, and Database is set to Zotero in Zotero Integration's settings. Zotero needs no extra port or permission.",
     importFailed: "Import failed: {message}\n\nCommon causes: Zotero is not running, or Better BibTeX is not installed.",
     notOpened: "Imported, but could not find the note: {path}\nCheck the Import Format's Output Path.",
     pathMismatch:
@@ -105,6 +122,15 @@ module.exports = class CitekeyImportBridge extends Plugin {
     if (format === null) {
       return;
     }
+    if (format && !this.checkTemplates(format)) {
+      return;
+    }
+
+    const probeUrl = this.probeUrl(integration.settings);
+    if (!(await this.zoteroReady(probeUrl))) {
+      new Notice(t("noZotero", { url: probeUrl }), 15000);
+      return;
+    }
 
     try {
       await integration.runImport(formatName, citekey, library);
@@ -169,6 +195,52 @@ module.exports = class CitekeyImportBridge extends Plugin {
       15000
     );
     return null;
+  }
+
+  /**
+   * Zotero Integration throws a bare "No templates found" when the format
+   * has no template, and only shows a short notice when the file is gone.
+   */
+  checkTemplates(format) {
+    const paths = TEMPLATE_FIELDS.map((field) =>
+      String(format[field] || "").trim()
+    ).filter(Boolean);
+    if (!paths.length) {
+      new Notice(t("noTemplate", { format: format.name }), 15000);
+      return false;
+    }
+    for (const path of paths) {
+      const normalized = normalizePath(path);
+      const found =
+        this.app.vault.getAbstractFileByPath(normalized) ||
+        this.app.vault.getAbstractFileByPath(toMarkdownPath(normalized));
+      if (!(found instanceof TFile)) {
+        new Notice(t("templateMissing", { format: format.name, path }), 15000);
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** Same port choice as Zotero Integration. */
+  probeUrl(settings = {}) {
+    const port =
+      ZOTERO_PORTS[settings.database] || String(settings.port || "23119");
+    return `http://127.0.0.1:${port}/better-bibtex/cayw?probe=true`;
+  }
+
+  /**
+   * Without this check a closed Zotero surfaces as "c is not iterable"
+   * from inside Zotero Integration.
+   */
+  async zoteroReady(url) {
+    try {
+      const response = await requestUrl({ url, throw: false });
+      return response.status === 200 && response.text.trim() === "ready";
+    } catch (error) {
+      console.error("Citekey Import Bridge: Zotero probe failed", error);
+      return false;
+    }
   }
 
   /** Resolves the Output Path when it only uses {{citekey}}. */

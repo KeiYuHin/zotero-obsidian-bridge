@@ -2,6 +2,17 @@
 
 All notable changes to Zotero Obsidian Bridge are documented in this file.
 
+## Unreleased
+
+### Improvements
+
+- Obsidian: before importing, check that Zotero can be reached and that the Import Format has an existing template file. A closed Zotero or an unfinished setup now gets a plain message instead of Zotero Integration's "Import failed: c is not iterable" or "No templates found".
+
+### Documentation
+
+- Citekey Import Bridge is now in Obsidian's community plugin browser; the install guide and README install it from there.
+- Troubleshooting explains each "Import failed" message and that Zotero needs no extra port or permission.
+
 ## 0.3.0 - 2026-11-20
 
 ### New features
