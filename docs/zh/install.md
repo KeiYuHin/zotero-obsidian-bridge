@@ -119,11 +119,17 @@ Zotero Integration 是一个现成的 Obsidian 插件，负责从 Zotero 读取�
 
 ## 6. Obsidian：安装 Citekey Import Bridge
 
-这是本项目装在 Obsidian 里的那一半。它还没有上架社区插件市场，需要手动放进插件文件夹。
+这是本项目装在 Obsidian 里的那一半。它已经上架 Obsidian 社区插件市场，和第 3 步装 Zotero Integration 的方法一样。
+
+1. 打开 Obsidian **设置 → 第三方插件**，点击 **社区插件市场** 旁边的 **浏览**（Browse）。
+2. 搜索 `Citekey Import Bridge`，作者是 Yuxuan Qi。
+3. 点击 **安装**（Install），装完点击 **启用**（Enable）。
+
+<details>
+<summary>无法访问社区插件市场时：手动安装</summary>
 
 1. 打开本项目的 [Releases 页面](https://github.com/KeiYuHin/zotero-obsidian-bridge/releases/latest)，下载 `citekey-import-bridge-版本号.zip`，解压。解压后应有 `main.js` 和 `manifest.json`。
-2. 打开 Obsidian **设置 → 第三方插件**，点击 **已安装插件**（Installed plugins）右侧的**文件夹图标**。系统会打开库里的 `.obsidian/plugins` 文件夹。
-   > `.obsidian` 是隐藏文件夹，所以建议用这个按钮打开，不要自己去找。
+2. 打开 Obsidian **设置 → 第三方插件**，点击 **已安装插件**（Installed plugins）右侧的**文件夹图标**。系统会打开库里的 `.obsidian/plugins` 文件夹。`.obsidian` 是隐藏文件夹，所以建议用这个按钮打开，不要自己去找。
 3. 在 `plugins` 里新建文件夹 `citekey-import-bridge`，把 `main.js` 和 `manifest.json` 放进去：
 
    ```text
@@ -136,6 +142,10 @@ Zotero Integration 是一个现成的 Obsidian 插件，负责从 Zotero 读取�
    ```
 
 4. 回到 Obsidian，点击 **已安装插件** 右侧的**刷新图标**，在列表里找到 **Citekey Import Bridge**，打开开关。
+
+手动安装的插件不会自动更新。以后想自动更新，可以删掉这个文件夹，改从社区插件市场安装。
+
+</details>
 
 ![Obsidian 已安装插件列表中启用 Citekey Import Bridge](../images/obsidian-bridge-enabled.png)
 
@@ -167,6 +177,8 @@ Zotero Integration 是一个现成的 Obsidian 插件，负责从 Zotero 读取�
 ---
 
 ## 8. 试一下
+
+前面 7 步的“检查”都通过后再试。没做完就右键创建，Obsidian 通常会提示“导入失败”。
 
 1. 保持 Zotero 和 Obsidian 都打开。
 2. 在 Zotero 中选中**一篇**文献，右键 → **创建并关联 Obsidian 笔记**。

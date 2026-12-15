@@ -53,10 +53,10 @@ For screenshots and details of every step, see the [Install guide](docs/en/insta
    - Template File: the template you just copied
 
    You should see: press `Ctrl+P` (`Cmd+P` on macOS), run `Zotero Integration: Paper Note`, pick a paper, and a new note appears in `ZoteroLib`. **If this step fails, nothing after it will work.**
-5. **Obsidian: install Citekey Import Bridge.** Download `citekey-import-bridge-<version>.zip` from [Releases](https://github.com/KeiYuHin/zotero-obsidian-bridge/releases/latest), extract it to `ObsidianVault/.obsidian/plugins/citekey-import-bridge/`, and enable it under Community plugins.
+5. **Obsidian: install Citekey Import Bridge.** As in step 3, search the community plugin browser for `Citekey Import Bridge`, install it, and enable it.
 6. **Zotero: install Zotero Citekey Bridge.** Download `zotero-citekey-bridge-<version>.xpi` from [Releases](https://github.com/KeiYuHin/zotero-obsidian-bridge/releases/latest). In Zotero, go to Tools → Plugins → gear icon → Install Plugin From File and pick it.
    You should see: `Citekey Bridge` in the left sidebar of Zotero's Settings window.
-7. **Try it.** Keep both Zotero and Obsidian open. In Zotero, right-click a paper → **Create and Link Obsidian Note**.
+7. **Try it.** Only once every step above checks out. Keep both Zotero and Obsidian open. In Zotero, right-click a paper → **Create and Link Obsidian Note**.
    You should see: Obsidian comes to the front and opens the paper's note in a new tab, and the item's `Extra` field in Zotero gains a line `Obsidian Link: ...`.
 
 ## Everyday use

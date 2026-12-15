@@ -72,13 +72,19 @@ The message lists the import formats you have. Either:
 
 ### Obsidian says the import failed
 
-The most common causes:
+First make sure every "Check" in steps 1–7 of the [Install guide](install.md) passed, especially the manual import in step 5. Trying the context menu before setup is finished is the most common way to get this message.
 
-- **Zotero isn't running.** The import reads data from Zotero, so Zotero must be open.
-- **Better BibTeX isn't installed or enabled.**
-- **The template path is wrong.** The file the Import Format's Template File points to was moved or renamed.
+Find the cause from the text after "Import failed:":
 
-Test Zotero Integration on its own first, as described in the next section.
+| Text in the message | Cause | Fix |
+| --- | --- | --- |
+| `No templates found for export Paper Note` | The Import Format has no Template File | Finish [step 4](install.md#4-obsidian-add-the-note-template) and [step 5](install.md#5-obsidian-create-the-import-format-paper-note) |
+| `Error parsing template ...` | The template is incomplete or was copied wrongly | Copy the template again from GitHub's Raw page |
+| `... is not iterable`, or `Error retrieving item data` / `Cannot connect to Zotero` appears too | Obsidian can't reach Zotero | Zotero isn't running, Better BibTeX isn't enabled, or Zotero Integration's **Database** isn't `Zotero` |
+
+**Do I need to open a network port or grant Zotero a permission? No.** Zotero Integration fetches data from Zotero at the local address `127.0.0.1:23119`. Zotero opens this port by default while it runs, only to programs on the same computer, and firewalls don't block it. You also don't need Zotero Settings → Advanced → "Allow other applications on this computer to communicate with Zotero".
+
+To check that Obsidian can reach Zotero: with Zotero open, visit <http://127.0.0.1:23119/better-bibtex/cayw?probe=true> in a browser. `ready` means the connection is fine and the problem is in the template or import format. If the page doesn't load, Zotero isn't running or Better BibTeX isn't installed.
 
 ### Manual import with Zotero Integration fails
 
