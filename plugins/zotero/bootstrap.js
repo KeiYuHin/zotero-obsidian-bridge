@@ -30,6 +30,14 @@ async function startup({ id, version, rootURI }) {
 	ZoteroObsidianCitekeyLink.addToAllWindows();
 
 	try {
+		ZoteroObsidianCitekeyLink.registerEndpoint();
+	}
+	catch (error) {
+		log("Could not register the HTTP endpoint");
+		Zotero.logError(error);
+	}
+
+	try {
 		ZoteroObsidianCitekeyLink.registerReaderMenus();
 	}
 	catch (error) {
@@ -50,6 +58,7 @@ function shutdown() {
 	log("Shutting down");
 	ZoteroObsidianCitekeyLink?.removeFromAllWindows();
 	ZoteroObsidianCitekeyLink?.unregisterReaderMenus();
+	ZoteroObsidianCitekeyLink?.unregisterEndpoint();
 	if (Zotero.CitekeyBridge === ZoteroObsidianCitekeyLink) {
 		delete Zotero.CitekeyBridge;
 	}

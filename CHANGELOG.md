@@ -10,6 +10,8 @@ All notable changes to Zotero Obsidian Bridge are documented in this file.
 
 - Obsidian, for scripts and agents: `obsidian://zotero-note` accepts `open=false` (import without opening a tab) and `request=<id>` (write the outcome to `results/<id>.json` in the plugin folder, with a status code). See the developer docs.
 
+- Zotero, for scripts and agents: an opt-in HTTP endpoint `POST 127.0.0.1:23119/citekey-bridge/note` does what the context menu does (create, or only link), including the `Obsidian Link` line in Extra. Off by default; turn it on under Settings → Citekey Bridge. Requests from web pages are refused. See the developer docs.
+
 ### Documentation
 
 - Citekey Import Bridge is now in Obsidian's community plugin browser; the install guide and README install it from there.

@@ -120,6 +120,55 @@ obsidian://open?vault=<vault>&file=<folder>%2F<citekey>&paneType=tab
 
 `paneType=tab` 让笔记在新标签页打开，而不是替换当前标签。
 
+## 给脚本和 agent 用的 HTTP 接口
+
+`obsidian://zotero-note` 只负责让 Obsidian 生成笔记，不会在 Zotero 条目的 Extra 里写 `Obsidian Link`，所以脚本建的笔记在 Zotero 里点不了“打开 Obsidian 笔记”。Zotero 端插件因此在 Zotero 自带的本机服务器上注册了一个接口，效果和右键菜单相同。
+
+**默认关闭。** 在 Zotero → 设置 → Citekey Bridge → **供脚本和 AI agent 使用** 中勾选后才可用（pref `agentAccess`）。
+
+```text
+POST http://127.0.0.1:23119/citekey-bridge/note
+Content-Type: application/json
+```
+
+| 字段 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `citekey` | 是 | | 按 Zotero 原生 Citation Key 字段、Better BibTeX、Extra 里的 `Citation Key:` 查找普通条目（不含回收站） |
+| `action` | 否 | `create` | `create`：发 `obsidian://zotero-note` 并写入链接，等于右键“创建并关联”；`link`：只写入链接，用于笔记已经存在的情况 |
+| `library` | 否 | | Zotero library ID。同一 citekey 出现在多个文库时必填 |
+| `open` | 否 | `true` | `false` 时转给 Obsidian 端，只导入不开标签页 |
+| `request` | 否 | | 转给 Obsidian 端，用来读结果文件，见上文 |
+| `force` | 否 | `false` | 条目已有链接时仍然执行，覆盖原链接 |
+
+返回 JSON，`status` 为 `ok` 或 `error`，`code` 说明原因：
+
+| HTTP | `code` | 含义 |
+| --- | --- | --- |
+| 200 | `sent` | 已把创建链接交给 Obsidian，并写入了 Extra。导入是否成功要看 Obsidian 端的结果文件 |
+| 200 | `linked` / `unchanged` | `link`：已写入 / 已经是同一条链接 |
+| 400 | `bad-request` | 参数不对 |
+| 403 | `disabled` | 设置里没开 |
+| 403 | `browser-request` | 请求像是从网页发出的，拒绝 |
+| 404 | `not-found` | 没有这个 citekey 的条目 |
+| 409 | `ambiguous` | 多个条目同 citekey，返回 `items` 列表，带上 `library` 重试 |
+| 409 | `already-linked` | 已有链接，返回 `existing`；要覆盖就传 `force: true` |
+| 500 | `unexpected` | 插件内部错误 |
+
+例子：
+
+```sh
+curl -s -X POST http://127.0.0.1:23119/citekey-bridge/note \
+  -H "Content-Type: application/json" \
+  -d '{"citekey":"smithExample2026","open":false,"request":"agent-20261215-01"}'
+```
+
+**网页不能调用。** 这个接口会改文献库，所以挡了两层：
+
+1. Zotero 自己的服务器会直接断开像是浏览器发来的请求（User-Agent 以 `Mozilla/` 开头，或带 `Origin` 头），除非带了 Zotero Connector 专用的请求头。网页加不了这些头：自定义请求头会触发 CORS 预检，而 Zotero 不会放行。已在 Zotero 10.0.10 上确认。
+2. 接口自己再拒绝带 `Origin`、`Referer` 头或 `Mozilla/` User-Agent 的请求，并且只接受 `application/json` 的 POST。
+
+因此 Obsidian 插件里的 `requestUrl` 这类带浏览器 User-Agent 的客户端也调用不了，用 curl、Python `requests`、Node 等本机程序调用。
+
 ## 仓库结构
 
 ```text
